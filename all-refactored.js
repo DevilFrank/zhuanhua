@@ -1408,18 +1408,23 @@ var AdActionRuntime = (() => {
 		const actions = []
 		const allElements = new Set()
 		const detailedActions = new Set(['clickad', 'interstitial', 'banner'])
+		const clickAdConfig = context.config.CLICKAD
+		const showAllAds = clickAdConfig && isSlideEnabled(clickAdConfig.isShowAllAd)
+		let clickAdTargets = []
 		Object.keys(context.config).forEach(key => {
 			const config = context.config[key]
 			const action = key.toLowerCase()
 			const selectors = [config && config.selector, config && config.inputSelector, config && config.buttonSelector].filter(Boolean)
 			const findTargets = action === 'clickad' ? context.dom.findAdTargets : context.dom.findTargets
-			const targets = selectors.flatMap(selector => findTargets(selector, config && config.slide))
+			const targetSlide = action === 'clickad' && showAllAds ? true : config && config.slide
+			const targets = selectors.flatMap(selector => findTargets(selector, targetSlide))
 			const uniqueTargets = Array.from(new Map(targets.map(item => [item.element, item])).values())
+			if (action === 'clickad' && showAllAds) clickAdTargets = uniqueTargets
 			uniqueTargets.forEach(({ element }) => allElements.add(element))
 			const stats = { action, foundElementCount: uniqueTargets.length }
 			if (detailedActions.has(action)) {
 				stats.elementIds = collectElementStats(uniqueTargets).elementIds
-				const canSlide = isSlideEnabled(config && config.slide)
+				const canSlide = isSlideEnabled(targetSlide)
 				const { scrollLeft, scrollTop } = context.dom.getDocumentBounds()
 				stats.elements = uniqueTargets.map(({ element }) => {
 					const rect = element.getBoundingClientRect()
@@ -1442,7 +1447,40 @@ var AdActionRuntime = (() => {
 		try {
 			track('1', { foundElementCount: allElements.size, matchedActions, actions })
 		} catch (error) {}
-		return { position: matchedActions.join(','), slide: '', pageFinish: '' }
+		const result = { position: matchedActions.join(','), slide: '', pageFinish: '' }
+		if (!showAllAds || !clickAdTargets.length) return result
+
+		let index = 0
+		const showNextAd = () => {
+			if (index >= clickAdTargets.length) {
+				sendResult(context, result)
+				return
+			}
+			const element = clickAdTargets[index++].element
+			const target = context.dom.findAdTargets(clickAdConfig.selector, true).find(item => item.element === element)
+			if (!target) {
+				showNextAd()
+				return
+			}
+			const { rect } = target
+			const isVisible = () => {
+				const current = context.dom.findAdTargets(clickAdConfig.selector, true).find(item => item.element === element)
+				if (!current) return false
+				const { rect: currentRect } = current
+				return currentRect.right > 0 && currentRect.left < context.viewport.width && currentRect.bottom > 0 && currentRect.top < context.viewport.height
+			}
+			const pauseWhenVisible = () => {
+				if (isVisible()) window.setTimeout(showNextAd, 2000)
+				else showNextAd()
+			}
+			if (isVisible()) {
+				window.setTimeout(showNextAd, 2000)
+				return
+			}
+			const pageY = rect.top + context.dom.getDocumentBounds().scrollTop + rect.height / 2
+			context.dom.scrollToPageY(pageY, pauseWhenVisible)
+		}
+		showNextAd()
 	}
 
 	function handleSearch(context) {

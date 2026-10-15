@@ -856,25 +856,45 @@ function allACtion(jskey, searchText = 'iphone', step = '', behaviorsId = '', co
 	    }
 	  }`
 	const ACTIONSJSON = `{
+  "AGREEMENT": {
+    "selector": "button.agebtn",
+    "pageFinish": "false",
+    "slide": "false"
+  },
   "CLICKAD": {
-    "selector": "div.ad-box",
+    "selector": "iframe[id^='iframe_google']",
     "pageFinish": "true",
     "slide": "true",
-    "clickrate": "100",
+    "clickrate": "10",
     "jsSlide": "true"
   },
+  "SEARCH": {
+    "inputSelector": "input#q",
+    "buttonSelector": "button#s",
+    "pageFinish": "true",
+    "slide": "false"
+  },
+  "ASSOCIATIONSEARCH": {
+    "selector": "ul.ass li a",
+    "pageFinish": "true",
+    "slide": "true"
+  },
   "SECONDPAGE": {
-    "selector": "div.secondpage",
+    "selector": "a.gstile",
     "pageFinish": "true",
     "slide": "true"
   },
   "INTERSTITIAL": {
-    "selector": "div.interstitial-box",
+    "selector": "html>ins iframe",
     "pageFinish": "true",
     "slide": "false"
   },
   "BANNER": {
-    "selector": "div.banner-box",
+    "selector": "html>ins iframe",
+    "pageFinish": "true",
+    "slide": "false"
+  },
+  "INTERSTITIALCLOSE": {
     "pageFinish": "true",
     "slide": "false"
   }

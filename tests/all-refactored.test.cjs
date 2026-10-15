@@ -71,8 +71,10 @@ async function run(source, scenario) {
   let timerId = 0
   const timers = new Map()
   const calls = []
+  const callTimes = []
   const events = []
   const scrolls = []
+  const scrollTimes = []
   const monitorRequests = []
   const peopleRequests = []
   const errors = []
@@ -97,6 +99,7 @@ async function run(source, scenario) {
       if (scenario.smoothScrollThrows && typeof options === 'object') throw new Error('Smooth scrolling unsupported')
       const top = typeof options === 'object' ? options.top : y
       scrolls.push(top)
+      scrollTimes.push(now)
       window.pageYOffset = top
       document.documentElement.scrollTop = top
     },
@@ -157,8 +160,8 @@ async function run(source, scenario) {
     return seed / 4294967296
   }
   const JSBehavior = {
-    dotrack: (...args) => { calls.push(['dotrack', ...args]); if (scenario.throwTrack) throw new Error('bridge track failed') },
-    jsResult: (...args) => calls.push(['jsResult', ...args]),
+    dotrack: (...args) => { calls.push(['dotrack', ...args]); callTimes.push(now); if (scenario.throwTrack) throw new Error('bridge track failed') },
+    jsResult: (...args) => { calls.push(['jsResult', ...args]); callTimes.push(now) },
   }
   window.JSBehavior = JSBehavior
   const context = vm.createContext({
@@ -230,7 +233,7 @@ async function run(source, scenario) {
     try { timer.fn() } catch (error) { errors.push([error.name, error.message]) }
     for (let i = 0; i < 4; i++) await Promise.resolve()
   }
-  return clone({ api, calls, syncCallCount, syncResultCount, errors, events, scrolls, randomCount, monitorRequests, peopleRequests, state: window.__adEffectFormState || null, nodes: nodes.map(node => ({ id: node.id, value: node.value, checked: node.checked, selectedIndex: node.selectedIndex })) })
+  return clone({ api, calls, callTimes, syncCallCount, syncResultCount, errors, events, scrolls, scrollTimes, randomCount, monitorRequests, peopleRequests, state: window.__adEffectFormState || null, nodes: nodes.map(node => ({ id: node.id, value: node.value, checked: node.checked, selectedIndex: node.selectedIndex })) })
 }
 
 add('ordinary click', {}, r => { assert.equal(callResults(r).length, 1); assert.equal(tracks(r)[0][0], '3'); assert.equal(resultAt(r)[2], '70,80,ad-one') })

@@ -8,9 +8,6 @@ const vm = require('node:vm')
 const assert = require('node:assert/strict')
 const path = require('node:path')
 
-const originalPath = process.argv[2] || path.resolve(__dirname, '..', 'all.js')
-const refactoredPath = process.argv[3] || path.resolve(__dirname, '..', 'all-refactored.js')
-const sources = [originalPath, refactoredPath].map(path => ({ path, text: fs.readFileSync(path, 'utf8') }))
 const clone = value => JSON.parse(JSON.stringify(value))
 const callResults = result => result.calls.filter(call => call[0] === 'jsResult')
 const tracks = result => result.calls.filter(call => call[0] === 'dotrack').map(call => [call[1], JSON.parse(call[2])])
@@ -375,6 +372,9 @@ const actionFailScrollScenarios = [
 const invalidActionFailValues = ['', undefined, null, 123, '135', '135,', ',1806', ' , ', '135,1806,ad-id,extra', 'NaN,1806', '135,Infinity', '135,not-a-number', '{value}', ',1806,null', '135, ,ad1', 'NaN,1806,ad1', '135,Infinity,null']
 
 async function main() {
+  const originalPath = process.argv[2] || path.resolve(__dirname, '..', 'all.js')
+  const refactoredPath = process.argv[3] || path.resolve(__dirname, '..', 'all-refactored.js')
+  const sources = [originalPath, refactoredPath].map(path => ({ path, text: fs.readFileSync(path, 'utf8') }))
   let passed = 0
   let seededComparisons = 0
   const failures = []

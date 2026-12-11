@@ -817,6 +817,37 @@ var startAdExposureMonitor = selector => {
 
 var AdActionRuntime = (() => {
 	const randomItem = list => list[Math.floor(Math.random() * list.length)]
+	function samplePosition(count, upwardIncreaseRatio = 0, baseWeight = 100) {
+		if (!Number.isSafeInteger(count) || count < 0) throw new RangeError('count 必须是非负安全整数')
+		if (!Number.isFinite(upwardIncreaseRatio) || upwardIncreaseRatio < 0) {
+			throw new RangeError('upwardIncreaseRatio 必须是非负有限数')
+		}
+		if (!Number.isSafeInteger(baseWeight) || baseWeight < 1) throw new RangeError('baseWeight 必须是正安全整数')
+		if (count === 0) return null
+		if (upwardIncreaseRatio === 0) return 1 + Math.floor(Math.random() * count)
+
+		const cumulativeWeights = []
+		let weight = baseWeight
+		let total = 0
+		for (let rank = count; rank >= 1; rank--) {
+			total += weight
+			if (!Number.isSafeInteger(total)) throw new RangeError('累计权重超出安全整数范围')
+			cumulativeWeights.push(total)
+			if (rank > 1) {
+				// 用比值确认是否需要进一，避免 100 × 0.14 的浮点误差把增量算成 15。
+				const increase = Math.floor(weight * upwardIncreaseRatio)
+				weight += increase + (increase / weight < upwardIncreaseRatio ? 1 : 0)
+				const minWeight = Math.max(1, Math.ceil(weight * 0.95))
+				const maxWeight = Math.floor(weight * 1.05)
+				weight = minWeight + Math.floor(Math.random() * (maxWeight - minWeight + 1))
+				if (!Number.isSafeInteger(weight)) throw new RangeError('权重超出安全整数范围')
+			}
+		}
+
+		const ticket = 1 + Math.floor(Math.random() * total)
+		const indexFromBottom = cumulativeWeights.findIndex(end => ticket <= end)
+		return count - indexFromBottom
+	}
 	const clamp = (value, min, max) => Math.max(min, Math.min(value, max))
 	const normalizeAction = action =>
 		String(action || '')
@@ -1538,7 +1569,9 @@ var AdActionRuntime = (() => {
 		let needsScroll = false
 		let selected
 		if (isAd && !shouldSkipClick && targets.length) {
-			adTarget = randomItem(targets)
+			const upwardIncreaseRatio = config.upwardIncreaseRatio === undefined ? 0 : Number(config.upwardIncreaseRatio)
+			const baseWeight = config.baseWeight === undefined ? 100 : Number(config.baseWeight)
+			adTarget = targets[samplePosition(targets.length, upwardIncreaseRatio, baseWeight) - 1]
 			const candidate = context.dom.findAdPoint(adTarget, context.slide)
 			needsScroll = candidate.needsScroll
 			const point = candidate.point ? context.dom.toCoordinate(candidate.point, context.slide) : null

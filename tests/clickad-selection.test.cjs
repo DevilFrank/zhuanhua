@@ -102,6 +102,25 @@ async function main() {
     assert.equal(clickTrack(skipped).selectedElementId, '')
     assert.equal(skipped.randomCount, 1, 'skipped click must not sample points')
 
+    // 位置是 1 起始序号；配置中的数字字符串也应得到从上到下递减的权重。
+    for (const [random, expectedId] of [[0.1, 'C'], [0.2, 'B'], [0.9, 'A']]) {
+      const weighted = await execute({
+        random,
+        config: adConfig({ upwardIncreaseRatio: '1', baseWeight: '100' }),
+        elements: [element('A', '.ad'), element('B', '.ad', { left: 220 }), element('C', '.ad', { left: 420 })],
+      })
+      assert.equal(clickTrack(weighted).selectedElementId, expectedId)
+      assert.ok(resultAt(weighted)[2].endsWith(',' + expectedId))
+    }
+    for (const [fluctuation, expectedId] of [[0, 'B'], [0.999, 'A']]) {
+      const weighted = await execute({
+        config: adConfig({ upwardIncreaseRatio: '0.1', baseWeight: '100' }),
+        elements: [element('A', '.ad'), element('B', '.ad', { left: 220 })],
+        randomValues: [0.5, fluctuation, 0.48, 0.5],
+      })
+      assert.equal(clickTrack(weighted).selectedElementId, expectedId, '5% fluctuation changes the weighted draw at its boundary')
+    }
+
     // 原来约 3:1 的场景：一个在屏内部分遮挡，一个在屏外。两种入口都应约 1:1。
     for (const format of ['legacy', 'json']) {
       const n = 30000

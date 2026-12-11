@@ -64,6 +64,7 @@ function jsonInputFor(scenario) {
 async function run(source, scenario) {
   let now = 100000
   let randomCount = 0
+  let randomValueIndex = 0
   let seed = scenario.seed || 917
   let timerId = 0
   const timers = new Map()
@@ -152,6 +153,7 @@ async function run(source, scenario) {
   const math = Object.create(Math)
   math.random = () => {
     randomCount++
+    if (scenario.randomValues) return scenario.randomValues[Math.min(randomValueIndex++, scenario.randomValues.length - 1)]
     if (!scenario.seed) return scenario.random === undefined ? 0.5 : scenario.random
     seed = (seed * 1664525 + 1013904223) >>> 0
     return seed / 4294967296
